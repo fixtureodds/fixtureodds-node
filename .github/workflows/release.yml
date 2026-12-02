@@ -31,4 +31,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npm publish --access public
+      - name: Check whether this version is already on npm
+        id: npm
+        run: |
+          spec="$(node -p 'const p = require("./package.json"); p.name + "@" + p.version')"
+          if npm view "$spec" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$spec is already on npm; nothing to publish."
+          fi
+      - if: steps.npm.outputs.published != 'true'
+        run: npm publish --access public
